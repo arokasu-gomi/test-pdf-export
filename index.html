@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>単語学習アプリ (No.1601 - 1800)</title>
+    <title>英単語ランダムテスト作成</title>
     <style>
         body {
-            font-family: 'Helvetica Neue', Arial, sans-serif;
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif;
             background-color: #f4f6f8;
             margin: 0;
             padding: 20px;
@@ -15,68 +15,150 @@
             flex-direction: column;
             align-items: center;
         }
-        h1 {
-            color: #333;
-            margin-bottom: 20px;
-        }
-        .container {
-            width: 100%;
-            max-width: 600px;
+        .controls {
             background: white;
             padding: 20px;
             border-radius: 12px;
             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
-        .search-box {
+            margin-bottom: 20px;
             width: 100%;
-            padding: 10px;
-            font-size: 16px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
+            max-width: 700px;
             box-sizing: border-box;
-            margin-bottom: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
         }
-        .word-list {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-            max-height: 500px;
-            overflow-y: auto;
+        .controls label {
+            font-weight: bold;
         }
-        .word-item {
+        .controls input, .controls select, .controls button {
+            padding: 8px 12px;
+            font-size: 15px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+        .btn-generate {
+            background-color: #007bff;
+            color: white;
+            border: none !important;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-print {
+            background-color: #28a745;
+            color: white;
+            border: none !important;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        /* A4印刷用スタイリング */
+        .sheet {
+            background: white;
+            width: 100%;
+            max-width: 700px;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+        .sheet-header {
             display: flex;
             justify-content: space-between;
+            align-items: flex-end;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .sheet-header h2 {
+            margin: 0;
+            font-size: 20px;
+        }
+        .sheet-info {
+            font-size: 14px;
+        }
+        .test-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px 30px;
+        }
+        .test-item {
+            display: flex;
             align-items: center;
-            padding: 12px 10px;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 8px;
+            font-size: 15px;
         }
-        .word-item:last-child {
-            border-bottom: none;
-        }
-        .word-num {
+        .q-num {
+            width: 30px;
             font-weight: bold;
-            color: #007bff;
-            width: 60px;
-        }
-        .word-en {
-            font-weight: bold;
-            font-size: 1.1em;
-            flex-grow: 1;
-            color: #2c3e50;
-        }
-        .word-ja {
             color: #555;
-            text-align: right;
+        }
+        .q-text {
+            width: 130px;
+            font-weight: bold;
+        }
+        .a-space {
+            flex-grow: 1;
+        }
+
+        /* 印刷時（PDF出力時）の専用設定 */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .controls {
+                display: none;
+            }
+            .sheet {
+                box-shadow: none;
+                width: 100%;
+                max-width: 100%;
+                padding: 0;
+                border-radius: 0;
+            }
+            .test-grid {
+                gap: 12px 25px;
+            }
+            .test-item {
+                border-bottom: 1px solid #999;
+            }
         }
     </style>
 </head>
 <body>
 
-<h1>英単語リスト (1601 - 1800)</h1>
+<div class="controls">
+    <div>
+        <label for="qCount">問題数:</label>
+        <select id="qCount">
+            <option value="20">20問</option>
+            <option value="30" selected>30問</option>
+            <option value="40">40問</option>
+            <option value="50">50問</option>
+        </select>
+    </div>
+    <div>
+        <label for="mode">形式:</label>
+        <select id="mode">
+            <option value="en2ja">英 $\rightarrow$ 日（意味を書く）</option>
+            <option value="ja2en">日 $\rightarrow$ 英（単語を書く）</option>
+        </select>
+    </div>
+    <button class="btn-generate" onclick="generateTest()">再生成（シャッフル）</button>
+    <button class="btn-print" onclick="window.print()">印刷 / PDF保存</button>
+</div>
 
-<div class="container">
-    <input type="text" id="searchInput" class="search-box" placeholder="単語や意味で検索..." onkeyup="filterWords()">
-    <ul id="wordList" class="word-list"></ul>
+<div class="sheet">
+    <div class="sheet-header">
+        <h2>単語確認テスト (No.1601 - 1800)</h2>
+        <div class="sheet-info">
+            得点: ______ / <span id="maxScore">30</span>点 &nbsp;&nbsp; 氏名: __________________
+        </div>
+    </div>
+    <div id="testContainer" class="test-grid"></div>
 </div>
 
 <script>
@@ -283,33 +365,35 @@ const words = [
     { num: 1800, en: "solution", ja: "解決策" }
 ];
 
-function renderWords(data) {
-    const listElement = document.getElementById('wordList');
-    listElement.innerHTML = '';
-    data.forEach(item => {
-        const li = document.createElement('li');
-        li.className = 'word-item';
-        li.innerHTML = `
-            <span class="word-num">No.${item.num}</span>
-            <span class="word-en">${item.en}</span>
-            <span class="word-ja">${item.ja}</span>
+function generateTest() {
+    const qCount = parseInt(document.getElementById('qCount').value);
+    const mode = document.getElementById('mode').value;
+    document.getElementById('maxScore').textContent = qCount;
+
+    // 配列のコピーを作成してシャッフル
+    const shuffled = [...words].sort(() => Math.random() - 0.5);
+    const selected = shuffled.slice(0, qCount);
+
+    const container = document.getElementById('testContainer');
+    container.innerHTML = '';
+
+    selected.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'test-item';
+        
+        const qText = mode === 'en2ja' ? item.en : item.ja;
+        
+        div.innerHTML = `
+            <span class="q-num">(${index + 1})</span>
+            <span class="q-text">${qText}</span>
+            <span class="a-space"></span>
         `;
-        listElement.appendChild(li);
+        container.appendChild(div);
     });
 }
 
-function filterWords() {
-    const query = document.getElementById('searchInput').value.toLowerCase();
-    const filtered = words.filter(item => 
-        item.en.toLowerCase().includes(query) || 
-        item.ja.includes(query) ||
-        item.num.toString().includes(query)
-    );
-    renderWords(filtered);
-}
-
-// 初期表示
-renderWords(words);
+// 初期実行
+generateTest();
 </script>
 
 </body>
